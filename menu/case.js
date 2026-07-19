@@ -11,9 +11,9 @@ if (!global.mode) global.mode = "public";
 const ownerOnlyCommands = [
   "video2", "song2", "kick", "add", "nice", "tagall",
   "antilink", "antilinkick", "autostatus", "autoreact",
-  "autogreet", "autotyping", "autoread", "block", "unblock",
-  "shutdown", "restart", "setbio", "setname", "setpp", "save",
-  "join", "delaymsg", "del", "reactch", "kickall", "antibug",
+  "antiedit", "autogreet", "autotyping", "autoread", "block", 
+  "unblock", "shutdown", "restart", "setbio", "setname", "setpp", 
+  "save", "join", "delaymsg", "del", "reactch", "kickall", "antibug",
   "leave", "open", "close", "tagadmin", "hidetag", "listactive",
   "changename", "closetime", "warn", "promote", "demote",
   "promoteall", "demoteall", "say", "cpp", "harami", "ghostping",
@@ -64,17 +64,17 @@ async function handleCommand(conn, msg) {
   if (global.mode === "self" && !isOwner && !["menu", "help", "idcheck"].includes(command)) return;
   if (global.mode === "public" && ownerOnlyCommands.includes(command) && !isOwner) return reply("💀 *OWNER ONLY COMMAND!*");
 
-  return runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply });
+  return runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner });
 }
 
-async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply }) {
+async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner }) {
   try {
-    // 🔍 DEBUG LOG: Check terminal/railway logs to see what's printing here
+    // 🔍 DEBUG LOG
     console.log(`📥 [COMMAND RECEIVED]: "${command}"`);
 
-    // 1️⃣ CRITICAL NATIVE OVERRIDES (Runs first before files)
+    // 1️⃣ CRITICAL NATIVE OVERRIDES
     if (command === "menu" || command === "help") {
-      const targetMenu = menuData["menu"] || `〔 🤖 *SHABAAN BOT* 〕\n\n📊 *Status:* Online & Active\n⚙️ *Mode:* ${global.mode.toUpperCase()}\n\n┣━━━━━━━━━━━━━━━━━━\n┃ 🌸 \`.public\` / \`.self\`\n┃ 🌸 \`.antidelete\`\n┃ 🌸 \`.ping\`\n┃ 🌸 \`.idcheck\`\n┗━━━━━━━━━━━━━━━━━━╯`;
+      const targetMenu = menuData["menu"] || `〔 🤖 *SHABAAN BOT* 〕\n\n📊 *Status:* Online & Active\n⚙️ *Mode:* ${global.mode.toUpperCase()}\n\n┣━━━━━━━━━━━━━━━━━━\n┃ 🌸 \`.public\` / \`.self\`\n┃ 🌸 \`.autoreact on/off\`\n┃ 🌸 \`.antiedit on/off\`\n┃ 🌸 \`.antidelete\`\n┃ 🌸 \`.ping\`\n┃ 🌸 \`.idcheck\`\n┗━━━━━━━━━━━━━━━━━━╯`;
       return reply(targetMenu);
     }
 
@@ -88,6 +88,34 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 
     if (command === "antidelete") {
       return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
+    }
+
+    // ⚙️ Added Switch: Auto-React Status Toggler
+    if (command === "autoreact") {
+      if (!isOwner) return reply("🚫 *Owner Command Only!*");
+      if (args[0] === "on") {
+        global.autoreact = true;
+        return reply("✨ *Auto-React Enabled Globally!* I will now react to incoming messages.");
+      }
+      if (args[0] === "off") {
+        global.autoreact = false;
+        return reply("🚫 *Auto-React Disabled Globally!*");
+      }
+      return reply(`💡 *Usage:* \`.autoreact on\` or \`.autoreact off\`\n📊 *Current Status:* ${global.autoreact ? "ENABLED" : "DISABLED"}`);
+    }
+
+    // ⚙️ Added Switch: Anti-Edit Status Toggler
+    if (command === "antiedit") {
+      if (!isOwner) return reply("🚫 *Owner Command Only!*");
+      if (args[0] === "on") {
+        global.antiedit = true;
+        return reply("🛡️ *Anti-Edit Shield Activated!* Modified messages will be caught.");
+      }
+      if (args[0] === "off") {
+        global.antiedit = false;
+        return reply("🔓 *Anti-Edit Shield Deactivated!*");
+      }
+      return reply(`💡 *Usage:* \`.antiedit on\` or \`.antiedit off\`\n📊 *Current Status:* ${global.antiedit ? "ENABLED" : "DISABLED"}`);
     }
 
     // 2️⃣ DYNAMIC CORE / FILE LOADERS
@@ -118,4 +146,4 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 }
 
 module.exports = { handleCommand };
-        
+    
