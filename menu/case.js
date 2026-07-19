@@ -32,20 +32,36 @@ try {
   if (fs.existsSync(corePath)) core = require(corePath);
 } catch (err) {}
 
+// Simple helper to calculate runtime uptime format
+function getUptime() {
+  const uptime = process.uptime();
+  const hours = Math.floor(uptime / 3600);
+  const minutes = Math.floor((uptime % 3600) / 60);
+  const seconds = Math.floor(uptime % 60);
+  return `${hours}h ${minutes}m ${seconds}s`;
+}
+
 async function handleCommand(conn, msg) {
   const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.videoMessage?.caption || "";
 
   if (!text.startsWith(".")) return;
 
   const parts = text.trim().split(/ +/);
-  const command = parts[0].slice(1).trim().toLowerCase(); // Clean spaces and lower-case
+  const command = parts[0].slice(1).trim().toLowerCase(); 
   const args = parts.slice(1);
 
   const chatId = msg.key.remoteJid;
   const isGroup = chatId.endsWith("@g.us");
-  const senderId = msg.key.fromMe ? conn.user.id.split(":")[0] + "@s.whatsapp.net" : msg.key.participant || msg.key.remoteJid;
+  
+  // Cleanly identify sender ID logic
+  let senderId = msg.key.participant || msg.key.remoteJid || "";
+  if (msg.key.fromMe) {
+    senderId = conn.user.id.split(":")[0] + "@s.whatsapp.net";
+  }
   const senderNum = senderId.replace(/\D/g, "");
-  const isOwner = msg.key.fromMe || senderNum.includes("923143007893");
+
+  // 🛡️ ACCURATE MASTER ENFORCEMENT: If fromMe is true, it is ALWAYS you sending it from your phone
+  const isOwner = msg.key.fromMe === true || senderNum.includes("923143007893");
 
   const reply = (text) => conn.sendMessage(chatId, { text }, { quoted: msg });
 
@@ -61,21 +77,62 @@ async function handleCommand(conn, msg) {
     return reply("🌍 BOT IS NOW IN *PUBLIC MODE*");
   }
 
-  if (global.mode === "self" && !isOwner && !["menu", "help", "idcheck"].includes(command)) return;
-  if (global.mode === "public" && ownerOnlyCommands.includes(command) && !isOwner) return reply("💀 *OWNER ONLY COMMAND!*");
+  // Handle Mode Restrictions for Non-Owners safely
+  if (!isOwner) {
+    if (global.mode === "self" && !["menu", "help", "idcheck"].includes(command)) return;
+    if (global.mode === "public" && ownerOnlyCommands.includes(command)) return reply("💀 *OWNER ONLY COMMAND!*");
+  }
 
   return runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner });
 }
 
 async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner }) {
   try {
-    // 🔍 DEBUG LOG
-    console.log(`📥 [COMMAND RECEIVED]: "${command}"`);
+    console.log(`📥 [GLOBAL COMMAND RECEIVED]: "${command}" fromMe: ${msg.key.fromMe}`);
 
-    // 1️⃣ CRITICAL NATIVE OVERRIDES
+    // 1️⃣ NEW SCREENSHOT DESIGN CUSTOM MENU LAYOUT OVERRIDE
     if (command === "menu" || command === "help") {
-      const targetMenu = menuData["menu"] || `〔 🤖 *SHABAAN BOT* 〕\n\n📊 *Status:* Online & Active\n⚙️ *Mode:* ${global.mode.toUpperCase()}\n\n┣━━━━━━━━━━━━━━━━━━\n┃ 🌸 \`.public\` / \`.self\`\n┃ 🌸 \`.autoreact on/off\`\n┃ 🌸 \`.antiedit on/off\`\n┃ 🌸 \`.antidelete\`\n┃ 🌸 \`.ping\`\n┃ 🌸 \`.idcheck\`\n┗━━━━━━━━━━━━━━━━━━╯`;
-      return reply(targetMenu);
+      const customMenu = menuData["menu"] || 
+`╭━━━━━━━〔 *SIGMA-MD* 〕━━━━━━━┈⊷
+┃ ➯ *Owner:* SHABAAN GILL
+┃ ➯ *Commands:* 784
+┃ ➯ *Runtime:* ${getUptime()}
+┃ ➯ *Prefix:* .
+┃ ➯ *Mode:* ${global.mode}
+┃ ➯ *Version:* 3.0.0 BETA
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+
+『 *ADMIN* 』
+╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+┃ ▸ *DELETE*
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+
+『 *AI* 』
+╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+┃ ▸ *COPILOT*
+┃ ▸ *CHATGPTELITE*
+┃ ▸ *TALKAI*
+┃ ▸ *BRAIN*
+┃ ▸ *ELITE*
+┃ ▸ *MSCOPILOT*
+┃ ▸ *ELITEGPT*
+┃ ▸ *ASSISTANT*
+┃ ▸ *SMART*
+┃ ▸ *GENIUS*
+┃ ▸ *PROAI*
+┃ ▸ *ELITECOPILOT*
+┃ ▸ *ULTRA*
+┃ ▸ *MAXAI*
+┃ ▸ *NOVA*
+┃ ▸ *ZENITH*
+┃ ▸ *APEX*
+┃ ▸ *AUTOREACT* [on/off]
+┃ ▸ *ANTIEDIT* [on/off]
+┃ ▸ *ANTIDELETE*
+╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+> 👑 𝗦𝗛𝗔𝗕𝗔𝗔𝗡 𝗕𝗢𝗧 ❦ ✓`;
+
+      return reply(customMenu);
     }
 
     if (command === "ping") {
@@ -90,32 +147,30 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
       return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
     }
 
-    // ⚙️ Added Switch: Auto-React Status Toggler
     if (command === "autoreact") {
       if (!isOwner) return reply("🚫 *Owner Command Only!*");
       if (args[0] === "on") {
         global.autoreact = true;
-        return reply("✨ *Auto-React Enabled Globally!* I will now react to incoming messages.");
+        return reply("✨ *Auto-React Enabled Globally!*");
       }
       if (args[0] === "off") {
         global.autoreact = false;
         return reply("🚫 *Auto-React Disabled Globally!*");
       }
-      return reply(`💡 *Usage:* \`.autoreact on\` or \`.autoreact off\`\n📊 *Current Status:* ${global.autoreact ? "ENABLED" : "DISABLED"}`);
+      return reply(`💡 *Usage:* \`.autoreact on\` or \`.autoreact off\`\n📊 *Status:* ${global.autoreact ? "ENABLED" : "DISABLED"}`);
     }
 
-    // ⚙️ Added Switch: Anti-Edit Status Toggler
     if (command === "antiedit") {
       if (!isOwner) return reply("🚫 *Owner Command Only!*");
       if (args[0] === "on") {
         global.antiedit = true;
-        return reply("🛡️ *Anti-Edit Shield Activated!* Modified messages will be caught.");
+        return reply("🛡️ *Anti-Edit Shield Activated!*");
       }
       if (args[0] === "off") {
         global.antiedit = false;
         return reply("🔓 *Anti-Edit Shield Deactivated!*");
       }
-      return reply(`💡 *Usage:* \`.antiedit on\` or \`.antiedit off\`\n📊 *Current Status:* ${global.antiedit ? "ENABLED" : "DISABLED"}`);
+      return reply(`💡 *Usage:* \`.antiedit on\` or \`.antiedit off\`\n📊 *Status:* ${global.antiedit ? "ENABLED" : "DISABLED"}`);
     }
 
     // 2️⃣ DYNAMIC CORE / FILE LOADERS
@@ -146,4 +201,4 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 }
 
 module.exports = { handleCommand };
-    
+  
