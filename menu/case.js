@@ -20,7 +20,7 @@ const ownerOnlyCommands = [
   "promoteall", "demoteall", "say", "cpp", "harami", "ghostping",
   "adminkill", "autorecording", "vv3", "vv", "vv2", "dlsession", 
   "forward", "pair", "follow", "follow2", "unfollow", "status", "fullpp",
-  "ban", "unban", "sudo", "delsudo"
+  "ban", "unban", "sudo", "delsudo", "self", "public"
 ];
 
 const aiCommands = [
@@ -84,7 +84,6 @@ function getUptime() {
   return `${hours}h ${minutes}m ${seconds}s`;
 }
 
-// Helper function to format command arrays into numbered lists for the menu presentation
 function formatNumberedList(commandArray) {
   return commandArray.map((cmd, index) => `  *${index + 1}.* ${cmd}`).join("\n");
 }
@@ -110,13 +109,14 @@ async function handleCommand(conn, msg) {
   // 🛡️ Master Ownership Configuration Gateway
   const isOwner = msg.key.fromMe === true || senderNum.includes("923143007893");
 
-  // ⭐ SAFE REPLY GATEWAY: Fixes crash loop inside external 1-on-1 text channels
+  // ⭐ SAFE REPLY GATEWAY: Fixes crash loop inside external channels
   const myOwnJid = conn.user.id.split(":")[0] + "@s.whatsapp.net";
   const reply = (text) => {
     const quoteContext = (msg.key.fromMe && chatId !== myOwnJid) ? null : msg;
     return conn.sendMessage(chatId, { text }, { quoted: quoteContext });
   };
 
+  // Switch handlers
   if (command === "self") {
     if (!isOwner) return reply("🚫 *Only Owner Can Switch Modes*");
     global.mode = "self";
@@ -129,9 +129,15 @@ async function handleCommand(conn, msg) {
     return reply("🌍 BOT IS NOW IN *PUBLIC MODE*");
   }
 
+  // Gateway Access Validations
   if (!isOwner) {
-    if (global.mode === "self" && !["menu", "help", "idcheck"].includes(command)) return;
-    if (global.mode === "public" && ownerOnlyCommands.includes(command)) return reply("💀 *OWNER ONLY COMMAND!*");
+    // If bot is set to self mode, completely ignore commands from other people
+    if (global.mode === "self") return;
+    
+    // If public mode, restrict them from executing administrative variables
+    if (global.mode === "public" && ownerOnlyCommands.includes(command)) {
+      return reply("💀 *OWNER ONLY COMMAND!*");
+    }
   }
 
   return runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner });
@@ -139,11 +145,11 @@ async function handleCommand(conn, msg) {
 
 async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner }) {
   try {
-    console.log(`📥 [COMMAND]: "${command}" fromMe: ${msg.key.fromMe}`);
+    console.log(`📥 [COMMAND]: "${command}" fromMe: ${msg.key.fromMe} | Mode: ${global.mode}`);
 
     if (command === "menu" || command === "help") {
       const complexMenu = menuData["menu"] || 
-`*╭┈───〔 SIGMA-MD 〕┈───⊷*
+`*╭...〔 SIGMA-MD 〕...⊷*
 *├⬗ Owner:* *SHABAAN TARIQ* ⚡
 *├⬗ Runtime:* ${getUptime()}
 *├⬗ Prefix:* .
@@ -232,8 +238,15 @@ ${formatNumberedList(utilityCommands)}
 
     if (command === "autoreact") {
       if (!isOwner) return reply("🚫 *Owner Command Only!*");
-      global.autoreact = (args[0] === "on");
-      return reply(global.autoreact ? "✨ *Auto-React Enabled Globally!*" : "🚫 *Auto-React Disabled Globally!*");
+      if (args[0] === "on") {
+        global.autoreact = true;
+        return reply("✨ *Auto-React Enabled Globally for all incoming messages!*");
+      } else if (args[0] === "off") {
+        global.autoreact = false;
+        return reply("🚫 *Auto-React Disabled Globally!*");
+      } else {
+        return reply("💡 Use `.autoreact on` or `.autoreact off`");
+      }
     }
 
     if (command === "antiedit") {
@@ -242,7 +255,7 @@ ${formatNumberedList(utilityCommands)}
       return reply(global.antiedit ? "🛡️ *Anti-Edit Shield Activated!*" : "🔓 *Anti-Edit Shield Deactivated!*");
     }
 
-    // ⚡ INTERCEPT MASS INTERFACES (AI, Download, Fun, Anime, Audio, Sound, Tools)
+    // Intercept arrays
     if (aiCommands.includes(command)) {
       const aiPath = path.join(__dirname, "..", "plugins", "ai.js");
       if (fs.existsSync(aiPath)) return require(aiPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
@@ -278,14 +291,12 @@ ${formatNumberedList(utilityCommands)}
       if (fs.existsSync(toolPath)) return require(toolPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
     }
 
-    // 2️⃣ DYNAMIC ROUTING FROM EXTERNAL PLUGINS / INDIVIDUAL COMMAND FILES
     if (menuData[command]) return reply(menuData[command]);
 
     if (core && core[command] && typeof core[command] === "function") {
       return await core[command]({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
     }
 
-    // Checking if file command exists in root folder
     const rootFilePath = path.join(__dirname, "..", `${command}.js`);
     if (fs.existsSync(rootFilePath)) {
       const commandFile = require(rootFilePath);
