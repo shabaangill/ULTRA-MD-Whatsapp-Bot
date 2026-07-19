@@ -84,6 +84,11 @@ function getUptime() {
   return `${hours}h ${minutes}m ${seconds}s`;
 }
 
+// Helper function to format command arrays into numbered lists for the menu presentation
+function formatNumberedList(commandArray) {
+  return commandArray.map((cmd, index) => `  *${index + 1}.* ${cmd}`).join("\n");
+}
+
 async function handleCommand(conn, msg) {
   const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.videoMessage?.caption || "";
 
@@ -105,7 +110,12 @@ async function handleCommand(conn, msg) {
   // 🛡️ Master Ownership Configuration Gateway
   const isOwner = msg.key.fromMe === true || senderNum.includes("923143007893");
 
-  const reply = (text) => conn.sendMessage(chatId, { text }, { quoted: msg });
+  // ⭐ SAFE REPLY GATEWAY: Fixes crash loop inside external 1-on-1 text channels
+  const myOwnJid = conn.user.id.split(":")[0] + "@s.whatsapp.net";
+  const reply = (text) => {
+    const quoteContext = (msg.key.fromMe && chatId !== myOwnJid) ? null : msg;
+    return conn.sendMessage(chatId, { text }, { quoted: quoteContext });
+  };
 
   if (command === "self") {
     if (!isOwner) return reply("🚫 *Only Owner Can Switch Modes*");
@@ -135,7 +145,6 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
       const complexMenu = menuData["menu"] || 
 `*╭┈───〔 SIGMA-MD 〕┈───⊷*
 *├⬗ Owner:* *SHABAAN TARIQ* ⚡
-*├⬗ Commands:* 784
 *├⬗ Runtime:* ${getUptime()}
 *├⬗ Prefix:* .
 *├⬗ Mode:* ${global.mode}
@@ -144,83 +153,72 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 
 \`『 **ADMIN** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴅᴇʟᴇᴛᴇ*
+${formatNumberedList(["del"])}
 ╰───────────────────⊷
+
 \`『 **AI** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴄᴏᴘɪʟᴏᴛ* | ᴄʜᴀᴛɢᴘᴛᴇʟɪᴛᴇ | ᴛᴀʟᴋᴀɪ | ʙʀᴀɪɴ
-*┋ ▸ ᴇʟɪᴛᴇ* | ᴍsᴄᴏᴘɪʟᴏᴛ | ᴇʟɪᴛᴇɢᴘᴛ | ᴀssɪsᴛᴀɴᴛ
-*┋ ▸ sᴍᴀʀᴛ* | ɢᴇɴɪᴜs | ᴘʀᴏᴀɪ | ᴇʟɪᴛᴇᴄᴏᴘɪʟᴏᴛ
-*┋ ▸ ᴜʟᴛʀᴀ* | ᴍᴀxᴀɪ | ɴᴏᴠᴀ | ᴢᴇɴɪᴛʜ | ᴀᴘᴇx
-*┋ ▸ ᴠᴇʀᴛᴇx* | ᴘᴜʟsᴇ | ǫᴜᴀɴᴛᴜᴍ | ɴᴇᴏ | ᴏᴍᴇɢᴀ
-*┋ ▸ ɢᴘᴛ* | ɢᴘᴛ4 | ɢᴘᴛ4ᴏ | ᴄʜᴀᴛɢᴘᴛ | ᴄʟᴀᴜᴅᴇ
-*┋ ▸ ɢᴇᴍɪɴɪ* | ᴋɪᴍɪ | ᴘᴇʀᴘʟᴇxɪᴛʏ | ʟʟᴀᴍᴀ2 | ʟʟᴀᴍᴀ3
-*┋ ▸ ᴍɪsᴛʀᴀʟ* | ᴍɪxᴛʀᴀʟ | ғᴀʟᴄᴏɴ | ʙʟᴏᴏᴍ | ᴏʀᴄᴀ
-*┋ ▸ ᴠɪᴄᴜɴᴀ* | ᴀʟᴘᴀᴄᴀ | ᴘʜɪ2 | ᴡɪᴢᴀʀᴅ | ᴄᴏᴍᴍᴀɴᴅ
-*┋ ▸ ᴄᴏᴅᴇᴛ5* | sustar| ᴅᴇᴇᴘsᴇᴇᴋ | ᴅᴇᴇᴘsᴇᴇᴋᴄᴏᴅᴇʀ
-*┋ ▸ ʏɪ* | ʏɪ34ʙ* | ǫᴡᴇɴ | ᴊᴜʀᴀssɪᴄ | ᴀɪ21
-*┋ ▸ sᴏʟᴀʀ* | ʟᴜᴍɪɴ | ɢʀᴏᴋʙᴇᴛᴀ | ʙᴀʀᴅ | sᴛᴀʀʟɪɴ
-*┋ ▸ ʀᴇᴅᴘᴀᴊᴀᴍᴀ* | ᴅᴏʟʟʏ | ᴄᴏᴅᴇx | ʜᴜɢɢɪɴɢ
-*┋ ▸ ᴏᴘᴇɴᴀssɪsᴛ* | ɢᴘᴛɴᴇᴏ | ɢᴘᴛᴊ | ʙʟᴏᴏᴍᴢ
-*┋ ▸ ғʟᴀɴᴛ5* | ᴄᴏᴅᴇɢᴇɴ | sᴛᴀʀᴄᴏᴅᴇʀ | ɢᴘᴛ3
-*┋ ▸ ᴄʜᴀᴛɢᴘᴛᴘʟᴜs* | ɢᴘᴛ4ᴛᴜʀʙᴏ | ᴄʟᴀᴜᴅᴇɪɴsᴛᴀɴᴛ
-*┋ ▸ ᴄʟᴀᴜᴅᴇ2* | ᴘᴀʟᴍ2 | ᴍᴀᴛʜɢᴘᴛ | ɢʀᴀᴍᴍᴀʀ
+${formatNumberedList(aiCommands)}
 ╰───────────────────⊷
+
 \`『 **ANIME** 』\`
 ╭───────────────────⊷
-*┋ ▸ ɢᴀʀʟ* | ᴡᴀɪғᴜ | ɴᴇᴋᴏ | ᴍᴇɢᴜᴍɪɴ | ᴍᴀɪᴅ | ᴀᴡᴏᴏ
+${formatNumberedList(animeCommands)}
 ╰───────────────────⊷
+
 \`『 **AUDIO** 』\`
 ╭───────────────────⊷
-*┋ ▸ ʙᴀss* | ᴅᴇᴇᴘ | sᴍᴏᴏᴛʜ | ғᴀᴛ | ᴛᴜᴘᴀɪ | ʙʟᴏᴡɴ
-*┋ ▸ ʀᴀᴅɪᴏ* | ʀᴏʙᴏᴛ | ᴄʜɪᴘᴍᴜɴᴋ | ɴɪɢʜᴛᴄᴏʀᴇ | ᴇᴀʀʀᴀᴘᴇ
-*┋ ▸ ʀᴇᴠᴇʀsᴇ* | sʟᴏᴡ | ғᴀsᴛ | ʙᴀʙʏ | ᴅᴇᴍᴏɴ | ᴛᴏᴍᴘ3 | ᴛᴏᴘᴛᴛ
+${formatNumberedList(audioCommands)}
 ╰───────────────────⊷
+
 \`『 **DOWNLOAD** 』\`
 ╭───────────────────⊷
-*┋ ▸ ɢDRIVE* | ᴄᴀᴘᴄᴜᴛ | ᴀᴘᴋ | ғʙ | ɪɢᴅʟ | ᴍᴇᴅɪᴀғɪʀᴇ
-*┋ ▸ ᴅʟɴᴘᴍ* | ᴍᴇɢᴀᴅʟ | ᴛᴛᴍᴘ3 | ɪɢᴍᴘ3 | ᴛɪᴋᴛᴏᴋ | x
-*┋ ▸ ʏᴛᴘᴏsᴛ* | ᴅᴏᴡɴʟᴏᴀᴅ | ᴛsᴛɪᴄᴋᴇʀ | ᴛɪᴋᴛᴏᴋsᴇᴀʀᴄʜ | sᴜʀᴀʜ
-*┋ ▸ ᴛᴛs* | ɢɪᴛᴄʟᴏɴᴇ | ᴘbʟᴀʏ | ᴠɪᴅᴇᴏ | sᴏɴɢ | ᴅʀᴀᴍᴀ
+${formatNumberedList(downloadCommands)}
 ╰───────────────────⊷
+
 \`『 **FUN** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴍᴜᴛʜ* | sʜɪᴘ | ᴅᴀᴅ | ᴍᴏᴍ | sᴏɴ | ᴅᴀᴜɢʜᴛᴇʀ | ᴡɪғᴇ
-*┋ ▸ ʙᴏʏғʀɪᴇɴᴅ* | ɢɪʀʟғʀɪᴇɴᴅ | ᴘᴀʀᴛɴᴇʀ | ʙᴏss | ᴇᴍᴘʟᴏʏᴇᴇ
-*┋ ▸ ᴋɪɴɢ* | ǫᴜᴇᴇɴ | sʟᴀᴠᴇ | ᴍᴀsᴛᴇʀ | ɢᴇɴɪᴜs | ғᴏᴏʟ | ʀɪᴄʜ
-*┋ ▸ ǫᴜᴏᴛᴇ* | ᴍᴀʀɪɢᴇ* | ᴊᴏᴋᴇ* | ᴀᴜʀᴀ | ʀᴏᴀsᴛ | sʜᴀʏᴀʀɪ
-*┋ ▸ ᴋɪss* | ʜᴜɢ | sʟᴀᴘ | ᴄʀʏ | ᴘᴜɴᴄʜ | ʙᴏɴᴋ | ᴘᴀᴛ | ᴅᴀɴᴄᴇ
+${formatNumberedList(funCommands)}
 ╰───────────────────⊷
+
 \`『 **GROUP** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴅᴇʟ* | ᴍᴜᴛᴇ | ᴜɴᴍᴜᴛᴇ | ᴛᴀɢᴀʟʟ | ᴋɪᴄᴋ | ᴀᴅᴅ | ʟɪɴᴋ | ᴊᴏɪɴ
+${formatNumberedList(groupCommands)}
 ╰───────────────────⊷
+
 \`『 **MAIN** 』\`
 ╭───────────────────⊷
-*┋ ▸ ғᴇᴛᴄʜ* | ɪᴅɪɴғᴏ | ʜᴇʟᴘ | ᴘɪɴɢ | ᴍᴇɴᴜ | ᴏᴡɴᴇʀ
+${formatNumberedList(mainCommands)}
 ╰───────────────────⊷
+
 \`『 **NSFW** 』\`
 ╭───────────────────⊷
-*┋ ▸ sᴜᴄᴋʙᴏᴏʙs* | ғᴜᴄᴋ | ʙʟᴏᴡᴊᴏʙ | sᴇx | 69 | ᴀɴᴀʟ | ᴄᴜᴍ
+${formatNumberedList(nsfwCommands)}
 ╰───────────────────⊷
+
 \`『 **OWNER** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴠᴠ3* | ᴠᴠ | ᴠᴠ2 | ᴅʟsᴇssɪᴏɴ | ғᴏʀᴡᴀʀᴅ | ʟᴇᴀᴠᴇ | ʜɪᴅᴇᴛᴀɢ
-*┋ ▸ ʙʟᴏᴄᴋ* | ᴜɴʙʟᴏᴄᴋ | ᴘᴀɪʀ | sᴛᴀᴛᴜs | ғᴜʟʟᴘᴘ
+${formatNumberedList(ownerOnlyCommands)}
 ╰───────────────────⊷
+
 \`『 **SETTINGS** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴀɴᴛɪᴇᴅɪᴛ* | ᴀᴜᴛᴏʀᴇᴀᴅ | ᴀɴᴛɪʟɪɴᴋ | ᴀɴᴛɪᴅᴇʟᴇᴛᴇ | ᴀᴜᴛᴏʀᴇᴀᴄᴛ
-*┋ ▸ sᴜᴅᴏ* | ʙᴀɴ | ᴜɴʙᴀɴ | ᴍᴏᴅᴇ | ᴘʀᴇғɪx | sᴇᴛᴛɪɴɢs
+${formatNumberedList(settingsCommands)}
 ╰───────────────────⊷
+
+\`『 **SOUND** 』\`
+╭───────────────────⊷
+${formatNumberedList(soundCommands)}
+╰───────────────────⊷
+
 \`『 **TOOLS** 』\`
 ╭───────────────────⊷
-*┋ ▸ sᴛɪᴄᴋᴇʀ* | ᴀᴛᴛᴘ | ʀᴇᴍᴏᴠᴇʙɢ | ʀᴇᴍɪɴɪ | ᴜɴʙʟᴜʀ | ᴄᴏʟᴏʀɪᴢᴇ
-*┋ ▸ ғᴏɴᴛ* [1-105] | ᴜᴘsᴄᴀʟᴇ [1-16] | ᴇɴʜᴀɴᴄᴇ [1-16]
+${formatNumberedList(toolCommands)}
 ╰───────────────────⊷
+
 \`『 **UTILITY** 』\`
 ╭───────────────────⊷
-*┋ ▸ ᴀʟɪᴠᴇ* | ᴜᴘᴛɪᴍᴇ | ᴄᴏɴᴠᴇʀᴛ | sᴛʀᴜᴄᴛᴜʀᴇ | ɪᴅ | ᴜʀʟ
+${formatNumberedList(utilityCommands)}
 ╰───────────────────⊷
 
 > *© ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱɪɢᴍᴀ ᴍᴅ*`;
@@ -244,7 +242,7 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
       return reply(global.antiedit ? "🛡️ *Anti-Edit Shield Activated!*" : "🔓 *Anti-Edit Shield Deactivated!*");
     }
 
-    // ⚡ INTERCEPT MASS INTERFACES (AI, Download, Fun, Sound, Tools, etc.)
+    // ⚡ INTERCEPT MASS INTERFACES (AI, Download, Fun, Anime, Audio, Sound, Tools)
     if (aiCommands.includes(command)) {
       const aiPath = path.join(__dirname, "..", "plugins", "ai.js");
       if (fs.existsSync(aiPath)) return require(aiPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
@@ -258,6 +256,26 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
     if (funCommands.includes(command)) {
       const funPath = path.join(__dirname, "..", "plugins", "fun.js");
       if (fs.existsSync(funPath)) return require(funPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+    }
+
+    if (animeCommands.includes(command)) {
+      const animePath = path.join(__dirname, "..", "plugins", "anime.js");
+      if (fs.existsSync(animePath)) return require(animePath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+    }
+
+    if (audioCommands.includes(command)) {
+      const audioPath = path.join(__dirname, "..", "plugins", "audio.js");
+      if (fs.existsSync(audioPath)) return require(audioPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+    }
+
+    if (soundCommands.includes(command)) {
+      const soundPath = path.join(__dirname, "..", "plugins", "sound.js");
+      if (fs.existsSync(soundPath)) return require(soundPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+    }
+
+    if (toolCommands.includes(command)) {
+      const toolPath = path.join(__dirname, "..", "plugins", "tools.js");
+      if (fs.existsSync(toolPath)) return require(toolPath)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
     }
 
     // 2️⃣ DYNAMIC ROUTING FROM EXTERNAL PLUGINS / INDIVIDUAL COMMAND FILES
@@ -286,4 +304,4 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 }
 
 module.exports = { handleCommand };
-                      
+                     
