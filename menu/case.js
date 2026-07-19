@@ -8,6 +8,7 @@ const { toggleAntidelete } = require("../antidelete");
 
 if (!global.mode) global.mode = "public";
 
+// Dynamic command listing extracted directly from your complete menu list
 const ownerOnlyCommands = [
   "video2", "song2", "kick", "add", "nice", "tagall",
   "antilink", "antilinkick", "autostatus", "autoreact",
@@ -17,7 +18,9 @@ const ownerOnlyCommands = [
   "leave", "open", "close", "tagadmin", "hidetag", "listactive",
   "changename", "closetime", "warn", "promote", "demote",
   "promoteall", "demoteall", "say", "cpp", "harami", "ghostping",
-  "adminkill", "autorecording"
+  "adminkill", "autorecording", "vv3", "vv", "vv2", "dlsession", 
+  "forward", "pair", "follow", "follow2", "unfollow", "status", "fullpp",
+  "ban", "unban", "sudo", "delsudo"
 ];
 
 const menuData = {};
@@ -32,7 +35,6 @@ try {
   if (fs.existsSync(corePath)) core = require(corePath);
 } catch (err) {}
 
-// Simple helper to calculate runtime uptime format
 function getUptime() {
   const uptime = process.uptime();
   const hours = Math.floor(uptime / 3600);
@@ -53,14 +55,13 @@ async function handleCommand(conn, msg) {
   const chatId = msg.key.remoteJid;
   const isGroup = chatId.endsWith("@g.us");
   
-  // Cleanly identify sender ID logic
   let senderId = msg.key.participant || msg.key.remoteJid || "";
   if (msg.key.fromMe) {
     senderId = conn.user.id.split(":")[0] + "@s.whatsapp.net";
   }
   const senderNum = senderId.replace(/\D/g, "");
 
-  // 🛡️ ACCURATE MASTER ENFORCEMENT: If fromMe is true, it is ALWAYS you sending it from your phone
+  // 🛡️ Owner Override Check
   const isOwner = msg.key.fromMe === true || senderNum.includes("923143007893");
 
   const reply = (text) => conn.sendMessage(chatId, { text }, { quoted: msg });
@@ -77,7 +78,6 @@ async function handleCommand(conn, msg) {
     return reply("🌍 BOT IS NOW IN *PUBLIC MODE*");
   }
 
-  // Handle Mode Restrictions for Non-Owners safely
   if (!isOwner) {
     if (global.mode === "self" && !["menu", "help", "idcheck"].includes(command)) return;
     if (global.mode === "public" && ownerOnlyCommands.includes(command)) return reply("💀 *OWNER ONLY COMMAND!*");
@@ -88,110 +88,138 @@ async function handleCommand(conn, msg) {
 
 async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner }) {
   try {
-    console.log(`📥 [GLOBAL COMMAND RECEIVED]: "${command}" fromMe: ${msg.key.fromMe}`);
+    console.log(`📥 [COMMAND]: "${command}" fromMe: ${msg.key.fromMe}`);
 
-    // 1️⃣ NEW SCREENSHOT DESIGN CUSTOM MENU LAYOUT OVERRIDE
     if (command === "menu" || command === "help") {
-      const customMenu = menuData["menu"] || 
-`╭━━━━━━━〔 *SIGMA-MD* 〕━━━━━━━┈⊷
-┃ ➯ *Owner:* SHABAAN GILL
-┃ ➯ *Commands:* 784
-┃ ➯ *Runtime:* ${getUptime()}
-┃ ➯ *Prefix:* .
-┃ ➯ *Mode:* ${global.mode}
-┃ ➯ *Version:* 3.0.0 BETA
-╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+      const complexMenu = menuData["menu"] || 
+`*╭┈───〔 SIGMA-MD 〕┈───⊷*
+*├⬗ Owner:* SHABAAN TARIQ
+*├⬗ Commands:* 784
+*├⬗ Runtime:* ${getUptime()}
+*├⬗ Prefix:* .
+*├⬗ Mode:* ${global.mode}
+*├⬗ Version:* 3.0.0 Bᴇᴛᴀ
+*╰───────────────────⊷*
 
-『 *ADMIN* 』
-╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
-┃ ▸ *DELETE*
-╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
+\`『 ADMIN 』\`
+╭───────────────────⊷
+*┋ ▸ ᴅᴇʟᴇᴛᴇ*
+╰───────────────────⊷
+\`『 AI 』\`
+╭───────────────────⊷
+*┋ ▸ ᴄᴏᴘɪʟᴏᴛ* | ᴄʜᴀᴛɢᴘᴛᴇʟɪᴛᴇ | ᴛᴀʟᴋᴀɪ | ʙʀᴀɪɴ
+*┋ ▸ ᴇʟɪᴛᴇ* | ᴍsᴄᴏᴘɪʟᴏᴛ | ᴇʟɪᴛᴇɢᴘᴛ | ᴀssɪsᴛᴀɴᴛ
+*┋ ▸ sᴍᴀʀᴛ* | ɢᴇɴɪᴜs | ᴘʀᴏᴀɪ | ᴇʟɪᴛᴇᴄᴏᴘɪʟᴏᴛ
+*┋ ▸ ᴜʟᴛʀᴀ* | ᴍᴀxᴀɪ | ɴᴏᴠᴀ | ᴢᴇɴɪᴛʜ | ᴀᴘᴇx
+*┋ ▸ ᴠᴇʀᴛᴇx* | ᴘᴜʟsᴇ | ǫᴜᴀɴᴛᴜᴍ | ɴᴇᴏ | ᴏᴍᴇɢᴀ
+*┋ ▸ ɢᴘᴛ* | ɢᴘᴛ4 | ɢᴘᴛ4ᴏ | ᴄʜᴀᴛɢᴘᴛ | ᴄʟᴀᴜᴅᴇ
+*┋ ▸ ɢᴇᴍɪɴɪ* | ᴋɪᴍɪ | ᴘᴇʀᴘʟᴇxɪᴛʏ | ʟʟᴀᴍᴀ2 | ʟʟᴀᴍᴀ3
+*┋ ▸ ᴍɪsᴛʀᴀʟ* | ᴍɪxᴛʀᴀʟ | ғᴀʟᴄᴏɴ | ʙʟᴏᴏᴍ | ᴏʀᴄᴀ
+*┋ ▸ ᴠɪᴄᴜɴᴀ* | ᴀʟᴘᴀᴄᴀ | ᴘʜɪ2 | ᴡɪᴢᴀʀᴅ | ᴄᴏᴍᴍᴀɴᴅ
+*┋ ▸ ᴄᴏᴅᴇᴛ5* | sustar| ᴅᴇᴇᴘsᴇᴇᴋ | ᴅᴇᴇᴘsᴇᴇᴋᴄᴏᴅᴇʀ
+*┋ ▸ ʏɪ* | ʏɪ34ʙ* | ǫᴡᴇɴ | ᴊᴜʀᴀssɪᴄ | ᴀɪ21
+*┋ ▸ sᴏʟᴀʀ* | ʟᴜᴍɪɴ | ɢʀᴏᴋʙᴇᴛᴀ | ʙᴀʀᴅ | sᴛᴀʀʟɪɴ
+*┋ ▸ ʀᴇᴅᴘᴀᴊᴀᴍᴀ* | ᴅᴏʟʟʏ | ᴄᴏᴅᴇx | ʜᴜɢɢɪɴɢ
+*┋ ▸ ᴏᴘᴇɴᴀssɪsᴛ* | ɢᴘᴛɴᴇᴏ | ɢᴘᴛᴊ | ʙʟᴏᴏᴍᴢ
+*┋ ▸ ғʟᴀɴᴛ5* | ᴄᴏᴅᴇɢᴇɴ | sᴛᴀʀᴄᴏᴅᴇʀ | ɢᴘᴛ3
+*┋ ▸ ᴄʜᴀᴛɢᴘᴛᴘʟᴜs* | ɢᴘᴛ4ᴛᴜʀʙᴏ | ᴄʟᴀᴜᴅᴇɪɴsᴛᴀɴᴛ
+*┋ ▸ ᴄʟᴀᴜᴅᴇ2* | ᴘᴀʟᴍ2 | ᴍᴀᴛʜɢᴘᴛ | ɢʀᴀᴍᴍᴀʀ
+╰───────────────────⊷
+\`『 ANIME 』\`
+╭───────────────────⊷
+*┋ ▸ ɢᴀʀʟ* | ᴡᴀɪғᴜ | ɴᴇᴋᴏ | ᴍᴇɢᴜᴍɪɴ | ᴍᴀɪᴅ | ᴀᴡᴏᴏ
+╰───────────────────⊷
+\`『 AUDIO 』\`
+╭───────────────────⊷
+*┋ ▸ ʙᴀss* | ᴅᴇᴇᴘ | sᴍᴏᴏᴛʜ | ғᴀᴛ | ᴛᴜᴘᴀɪ | ʙʟᴏᴡɴ
+*┋ ▸ ʀᴀᴅɪᴏ* | ʀᴏʙᴏᴛ | ᴄʜɪᴘᴍᴜɴᴋ | ɴɪɢʜᴛᴄᴏʀᴇ | ᴇᴀʀʀᴀᴘᴇ
+*┋ ▸ ʀᴇᴠᴇʀsᴇ* | sʟᴏᴡ | ғᴀsᴛ | ʙᴀʙʏ | ᴅᴇᴍᴏɴ | ᴛᴏᴍᴘ3 | ᴛᴏᴘᴛᴛ
+╰───────────────────⊷
+\`『 DOWNLOAD 』\`
+╭───────────────────⊷
+*┋ ▸ ɢDRIVE* | ᴄᴀᴘᴄᴜᴛ | ᴀᴘᴋ | ғʙ | ɪɢᴅʟ | ᴍᴇᴅɪᴀғɪʀᴇ
+*┋ ▸ ᴅʟɴᴘᴍ* | ᴍᴇɢᴀᴅʟ | ᴛᴛᴍᴘ3 | ɪɢᴍᴘ3 | ᴛɪᴋᴛᴏᴋ | x
+*┋ ▸ ʏᴛᴘᴏsᴛ* | ᴅᴏᴡɴʟᴏᴀᴅ | ᴛsᴛɪᴄᴋᴇʀ | ᴛɪᴋᴛᴏᴋsᴇᴀʀᴄʜ | sᴜʀᴀʜ
+*┋ ▸ ᴛᴛs* | ɢɪᴛᴄʟᴏɴᴇ | ᴘbʟᴀʏ | ᴠɪᴅᴇᴏ | sᴏɴɢ | ᴅʀᴀᴍᴀ
+╰───────────────────⊷
+\`『 FUN 』\`
+╭───────────────────⊷
+*┋ ▸ ᴍᴜᴛʜ* | sʜɪᴘ | ᴅᴀᴅ | ᴍᴏᴍ | sᴏɴ | ᴅᴀᴜɢʜᴛᴇʀ | ᴡɪғᴇ
+*┋ ▸ ʙᴏʏғʀɪᴇɴᴅ* | ɢɪʀʟғʀɪᴇɴᴅ | ᴘᴀʀᴛɴᴇʀ | ʙᴏss | ᴇᴍᴘʟᴏʏᴇᴇ
+*┋ ▸ ᴋɪɴɢ* | ǫᴜᴇᴇɴ | sʟᴀᴠᴇ | ᴍᴀsᴛᴇʀ | ɢᴇɴɪᴜs | ғᴏᴏʟ | ʀɪᴄʜ
+*┋ ▸ ǫᴜᴏᴛᴇ* | ᴍᴀʀɪɢᴇ* | ᴊᴏᴋᴇ* | ᴀᴜʀᴀ | ʀᴏᴀsᴛ | sʜᴀʏᴀʀɪ
+*┋ ▸ ᴋɪss* | ʜᴜɢ | sʟᴀᴘ | ᴄʀʏ | ᴘᴜɴᴄʜ | ʙᴏɴᴋ | ᴘᴀᴛ | ᴅᴀɴᴄᴇ
+╰───────────────────⊷
+\`『 GROUP 』\`
+╭───────────────────⊷
+*┋ ▸ ᴅᴇʟ* | ᴍᴜᴛᴇ | ᴜɴᴍᴜᴛᴇ | ᴛᴀɢᴀʟʟ | ᴋɪᴄᴋ | ᴀᴅᴅ | ʟɪɴᴋ | ᴊᴏɪɴ
+╰───────────────────⊷
+\`『 MAIN 』\`
+╭───────────────────⊷
+*┋ ▸ ғᴇᴛᴄʜ* | ɪᴅɪɴғᴏ | ʜᴇʟᴘ | ᴘɪɴɢ | ᴍᴇɴᴜ | ᴏᴡɴᴇʀ
+╰───────────────────⊷
+\`『 NSFW 』\`
+╭───────────────────⊷
+*┋ ▸ sᴜᴄᴋʙᴏᴏʙs* | ғᴜᴄᴋ | ʙʟᴏᴡᴊᴏʙ | sᴇx | 69 | ᴀɴᴀʟ | ᴄᴜᴍ
+╰───────────────────⊷
+\`『 OWNER 』\`
+╭───────────────────⊷
+*┋ ▸ ᴠᴠ3* | ᴠᴠ | ᴠᴠ2 | ᴅʟsᴇssɪᴏɴ | ғᴏʀᴡᴀʀᴅ | ʟᴇᴀᴠᴇ | ʜɪᴅᴇᴛᴀɢ
+*┋ ▸ ʙʟᴏᴄᴋ* | ᴜɴʙʟᴏᴄᴋ | ᴘᴀɪʀ | sᴛᴀᴛᴜs | ғᴜʟʟᴘᴘ
+╰───────────────────⊷
+\`『 SETTINGS 』\`
+╭───────────────────⊷
+*┋ ▸ ᴀɴᴛɪᴇᴅɪᴛ* | ᴀᴜᴛᴏʀᴇᴀᴅ | ᴀɴᴛɪʟɪɴᴋ | ᴀɴᴛɪᴅᴇʟᴇᴛᴇ | ᴀᴜᴛᴏʀᴇᴀᴄᴛ
+*┋ ▸ sᴜᴅᴏ* | ʙᴀɴ | ᴜɴʙᴀɴ | ᴍᴏᴅᴇ | ᴘʀᴇғɪx | sᴇᴛᴛɪɴɢs
+╰───────────────────⊷
+\`『 TOOLS 』\`
+╭───────────────────⊷
+*┋ ▸ sᴛɪᴄᴋᴇʀ* | ᴀᴛᴛᴘ | ʀᴇᴍᴏᴠᴇʙɢ | ʀᴇᴍɪɴɪ | ᴜɴʙʟᴜʀ | ᴄᴏʟᴏʀɪᴢᴇ
+*┋ ▸ ғᴏɴᴛ* [1-105] | ᴜᴘsᴄᴀʟᴇ [1-16] | ᴇɴʜᴀɴᴄᴇ [1-16]
+╰───────────────────⊷
+\`『 UTILITY 』\`
+╭───────────────────⊷
+*┋ ▸ ᴀʟɪᴠᴇ* | ᴜᴘᴛɪᴍᴇ | ᴄᴏɴᴠᴇʀᴛ | sᴛʀᴜᴄᴛᴜʀᴇ | ɪᴅ | ᴜʀʟ
+╰───────────────────⊷
 
-『 *AI* 』
-╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
-┃ ▸ *COPILOT*
-┃ ▸ *CHATGPTELITE*
-┃ ▸ *TALKAI*
-┃ ▸ *BRAIN*
-┃ ▸ *ELITE*
-┃ ▸ *MSCOPILOT*
-┃ ▸ *ELITEGPT*
-┃ ▸ *ASSISTANT*
-┃ ▸ *SMART*
-┃ ▸ *GENIUS*
-┃ ▸ *PROAI*
-┃ ▸ *ELITECOPILOT*
-┃ ▸ *ULTRA*
-┃ ▸ *MAXAI*
-┃ ▸ *NOVA*
-┃ ▸ *ZENITH*
-┃ ▸ *APEX*
-┃ ▸ *AUTOREACT* [on/off]
-┃ ▸ *ANTIEDIT* [on/off]
-┃ ▸ *ANTIDELETE*
-╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━┈⊷
-> 👑 𝗦𝗛𝗔𝗕𝗔𝗔𝗡 𝗕𝗢𝗧 ❦ ✓`;
+> *© ᴘᴏᴡᴇʀᴇᴅ ʙʏ ꜱɪɢᴍᴀ ᴍᴅ*`;
 
-      return reply(customMenu);
+      return reply(complexMenu);
     }
 
-    if (command === "ping") {
-      return reply(`⚡ *Pong:* Active`);
-    }
-
-    if (command === "idcheck") {
-      return reply(`🤖 *Bot ID:* ${conn.user.id}\n📤 *Sender:* ${senderNum}`);
-    }
-
-    if (command === "antidelete") {
-      return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
-    }
+    if (command === "ping") return reply(`⚡ *Pong:* Active`);
+    if (command === "idcheck") return reply(`🤖 *Bot ID:* ${conn.user.id}\n📤 *Sender:* ${senderNum}`);
+    if (command === "antidelete") return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
 
     if (command === "autoreact") {
       if (!isOwner) return reply("🚫 *Owner Command Only!*");
-      if (args[0] === "on") {
-        global.autoreact = true;
-        return reply("✨ *Auto-React Enabled Globally!*");
-      }
-      if (args[0] === "off") {
-        global.autoreact = false;
-        return reply("🚫 *Auto-React Disabled Globally!*");
-      }
-      return reply(`💡 *Usage:* \`.autoreact on\` or \`.autoreact off\`\n📊 *Status:* ${global.autoreact ? "ENABLED" : "DISABLED"}`);
+      global.autoreact = (args[0] === "on");
+      return reply(global.autoreact ? "✨ *Auto-React Enabled Globally!*" : "🚫 *Auto-React Disabled Globally!*");
     }
 
     if (command === "antiedit") {
       if (!isOwner) return reply("🚫 *Owner Command Only!*");
-      if (args[0] === "on") {
-        global.antiedit = true;
-        return reply("🛡️ *Anti-Edit Shield Activated!*");
-      }
-      if (args[0] === "off") {
-        global.antiedit = false;
-        return reply("🔓 *Anti-Edit Shield Deactivated!*");
-      }
-      return reply(`💡 *Usage:* \`.antiedit on\` or \`.antiedit off\`\n📊 *Status:* ${global.antiedit ? "ENABLED" : "DISABLED"}`);
+      global.antiedit = (args[0] === "on");
+      return reply(global.antiedit ? "🛡️ *Anti-Edit Shield Activated!*" : "🔓 *Anti-Edit Shield Deactivated!*");
     }
 
-    // 2️⃣ DYNAMIC CORE / FILE LOADERS
-    if (menuData[command]) {
-      return reply(menuData[command]);
-    }
+    // 2️⃣ DYNAMIC ROUTING FROM EXTERNAL PLUGINS / INDIVIDUAL COMMAND FILES
+    if (menuData[command]) return reply(menuData[command]);
 
     if (core && core[command] && typeof core[command] === "function") {
       return await core[command]({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
     }
 
-    const filePath = path.join(__dirname, "..", `${command}.js`);
-    if (fs.existsSync(filePath)) {
-      const commandFile = require(filePath);
+    // Checking if file command exists (e.g., download/tiktok.js or tools/sticker.js etc.)
+    const rootFilePath = path.join(__dirname, "..", `${command}.js`);
+    if (fs.existsSync(rootFilePath)) {
+      const commandFile = require(rootFilePath);
       const execute = commandFile.run || commandFile;
       if (typeof execute === "function") {
         return await execute({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
       }
     }
 
-    // Default Fallback
     return reply("*ᴜɴᴋɴᴏᴡɴ ᴄᴏᴍᴍᴀɴᴅ! ᴛʀʏ `.ᴍᴇɴᴜ` 𓄀*");
 
   } catch (err) {
@@ -201,4 +229,4 @@ async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum
 }
 
 module.exports = { handleCommand };
-  
+      
