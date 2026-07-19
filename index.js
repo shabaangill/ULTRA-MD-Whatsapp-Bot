@@ -37,14 +37,15 @@ async function startBot() {
   global.owner = ownerJid;
   global.ownerNumber = ownerRaw;
 
-  // ✅ System Flags Initialization
+  // ✅ System Flags Initialization (Fully Aligned with menu/case.js)
+  global.mode = global.mode || "public"; 
   global.antilink = {};
   global.antilinkick = {};
   global.antibug = false;
   global.autogreet = {};
   global.autotyping = false;
-  global.autoreact = false;  // Handled universally for incoming chats
-  global.antiedit = false;   // New Anti-Edit switch flag
+  global.autoreact = false;  
+  global.antiedit = false;   
   global.autostatus = false;
 
   console.log("✅ BOT OWNER JID:", global.owner);
@@ -66,7 +67,7 @@ async function startBot() {
     }
   });
 
-  // ✅ NEW: Anti-Edit Message Modification Listener
+  // ✅ Anti-Edit Message Modification Listener
   sock.ev.on("messages.update", async (chatUpdate) => {
     for (const update of chatUpdate) {
       if (global.antiedit && update.update.message) {
@@ -129,7 +130,7 @@ async function startBot() {
       } catch (err) {}  
     }  
 
-    // ✅ FIXED: AutoReact (Triggers on EVERY message received from ANYONE except self logs)
+    // ✅ AutoReact (Triggers universally based on case.js setting toggle)
     if (global.autoreact && jid !== "status@broadcast" && !msg.key.fromMe) {
       try {
         const hearts = ["❤️","☣️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💕","💞","💓","💗","💖","💘","💝","🇵🇰","♥️"];
@@ -155,7 +156,7 @@ async function startBot() {
       return;  
     }  
 
-    // ✅ Antilink Standard Chat Eraser
+    // ✅ Antilink Group Enforcement
     if (
       jid.endsWith("@g.us") &&
       global.antilink[jid] === true &&
@@ -167,7 +168,7 @@ async function startBot() {
       } catch (err) {}
     }
 
-    // ✅ AntilinkKick Auto Enforcement
+    // ✅ AntilinkKick Enforcer Gateway
     if (
       jid.endsWith("@g.us") &&
       global.antilinkick[jid] === true &&
@@ -181,7 +182,7 @@ async function startBot() {
       }
     }
 
-    // ✅ AntiBug Crash Shield
+    // ✅ AntiBug Crash Shield Protection
     if (global.antibug === true && !msg.key.fromMe) {
       try {
         const isBug = await antibugHandler({ conn: sock, m: msg }); 
@@ -191,7 +192,7 @@ async function startBot() {
       }
     }
 
-    // ✅ Central Command Handover (Processes globally across all conversations now)
+    // ✅ Central Command Handover Router Execution
     try {  
       await handleCommand(sock, msg);  
     } catch (err) {  
@@ -228,7 +229,7 @@ async function startBot() {
     }
   });
 
-  // ✅ Pairing code Handler Loop
+  // ✅ Pairing code Handler Setup
   if (!state.creds?.registered) {
     let inputNumber = global.ownerNumber;
     
@@ -259,4 +260,4 @@ async function startBot() {
 }
 
 startBot();
-  
+                  
