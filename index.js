@@ -37,8 +37,8 @@ async function startBot() {
   global.owner = ownerJid;
   global.ownerNumber = ownerRaw;
 
-  // ✅ System Flags Initialization
-  global.mode = global.mode || "public"; 
+  // ✅ Force default state settings to Public for open runtime
+  global.mode = "public"; 
   global.antilink = {};
   global.antilinkick = {};
   global.antibug = false;
@@ -67,7 +67,6 @@ async function startBot() {
     }
   });
 
-  // ✅ Anti-Edit Message Modification Listener
   sock.ev.on("messages.update", async (chatUpdate) => {
     for (const update of chatUpdate) {
       if (global.antiedit && update.update.message) {
@@ -98,7 +97,7 @@ async function startBot() {
     const jid = msg.key.remoteJid;
     const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || "";
 
-    // ✅ AntiDelete Check (Processes BEFORE any early cancellation)
+    // ✅ Process AntiDelete Logs immediately upon reception
     let fileToggles = {};
     const toggleFile = path.join(__dirname, "antidelete.json");
     if (fs.existsSync(toggleFile)) {
@@ -116,16 +115,14 @@ async function startBot() {
         storeMessage(msg);  
         if (msg.message?.protocolMessage?.type === 0 || msg.message?.protocolMessage?.type === 'REVOKE') {  
           await handleMessageRevocation(sock, msg);  
-          return; // Stop execution on active revocation processing
+          return; 
         }  
       } catch (err) {  
         console.error("❌ AntiDelete Error:", err.message);  
       }  
     }  
 
-    // Skip processing out status updates
     if (jid === "status@broadcast") {
-      // ✅ AutoStatus View
       if (global.autostatus) {  
         try {  
           await sock.readMessages([{  
@@ -133,33 +130,28 @@ async function startBot() {
             id: msg.key.id,  
             participant: msg.key.participant || msg.participant  
           }]);  
-          console.log(`👁️ Status Seen: ${msg.key.participant || "Unknown"}`);  
-      } catch (err) {  
-          console.error("❌ AutoStatus View Error:", err.message);  
-        }  
-      }
+        } catch (err) {}  
+      }  
       return;  
-    }
-
-    // ✅ AutoTyping
-    if (global.autotyping) {  
-      try {  
-        await sock.sendPresenceUpdate('composing', jid);  
-      } catch (err) {}  
     }  
 
-    // ✅ AutoReact (Works universally for incoming public/private messages)
+    // ✅ Universal AutoReact Engine for Public Contexts
     if (global.autoreact && !msg.key.fromMe) {
       try {
         const hearts = ["❤️","☣️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💕","💞","💓","💗","💖","💘","💝","🇵🇰","♥️"];
         const randomHeart = hearts[Math.floor(Math.random() * hearts.length)];
         await sock.sendMessage(jid, { react: { text: randomHeart, key: msg.key } });
       } catch (err) {
-        console.error("❌ AutoReact Universal Loop Error:", err.message);
+        console.error("❌ AutoReact universal hook error:", err.message);
       }
     }  
 
-    // ✅ Antilink Group Enforcement
+    if (global.autotyping) {  
+      try {  
+        await sock.sendPresenceUpdate('composing', jid);  
+      } catch (err) {}  
+    }  
+
     if (
       jid.endsWith("@g.us") &&
       global.antilink[jid] === true &&
@@ -171,7 +163,6 @@ async function startBot() {
       } catch (err) {}
     }
 
-    // ✅ AntilinkKick Enforcer Gateway
     if (
       jid.endsWith("@g.us") &&
       global.antilinkick[jid] === true &&
@@ -180,30 +171,23 @@ async function startBot() {
     ) {
       try {
         await AntiLinkKick.checkAntilinkKick({ conn: sock, m: msg });
-      } catch (err) {
-        console.error("❌ AntilinkKick Error:", err.message || err);
-      }
+      } catch (err) {}
     }
 
-    // ✅ AntiBug Crash Shield Protection
     if (global.antibug === true && !msg.key.fromMe) {
       try {
         const isBug = await antibugHandler({ conn: sock, m: msg }); 
         if (isBug) return;
-      } catch (err) {
-        console.error("❌ AntiBug Error:", err.message || err);
-      }
+      } catch (err) {}
     }
 
-    // ✅ Central Command Handover Router Execution
     try {  
       await handleCommand(sock, msg);  
     } catch (err) {  
-      console.error("❌ Command Router Error:", err.message || err);  
+      console.error("❌ Command Routing Fail:", err.message);  
     }
   });
 
-  // ✅ AutoGreet Group Handlers
   sock.ev.on("group-participants.update", async (update) => {
     const { id, participants, action } = update;
     if (!global.autogreet?.[id] && !settings.greetings) return;
@@ -227,20 +211,15 @@ async function startBot() {
           await sock.sendMessage(id, { text: message, mentions: [user] });
         }
       }
-    } catch (err) {
-      console.error("❌ AutoGreet Error:", err.message);
-    }
+    } catch (err) {}
   });
 
-  // ✅ Pairing code Handler Setup
   if (!state.creds?.registered) {
     let inputNumber = global.ownerNumber;
     
     if (process.stdin.isTTY) {
       const ask = await question("📱 Enter your WhatsApp number (with country code): ");
       if (ask.trim()) inputNumber = ask.trim().replace(/[^0-9]/g, "");
-    } else {
-      console.log(`ℹ️ Requesting dynamic pairing code for target number: ${inputNumber}`);
     }
 
     setTimeout(async () => {  
@@ -248,19 +227,13 @@ async function startBot() {
         const code = await sock.requestPairingCode(inputNumber);
         if (code) {  
           console.log("\n====================================");
-          console.log("🚀 [RAILWAY PAIRING CODE FOUND] 🚀");
           console.log(`🔗 CODE: ${code}`);
           console.log("====================================");
-          console.log("Go to WhatsApp → Linked Devices → Link with phone number.\n");  
-        } else {  
-          console.log("❌ Pairing code could not be resolved.");  
         }  
-      } catch (e) {
-        console.error("❌ Pairing Code loop fault:", e.message);
-      }
+      } catch (e) {}
     }, 3000);
   }
 }
 
 startBot();
-          
+                     
