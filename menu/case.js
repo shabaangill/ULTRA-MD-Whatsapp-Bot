@@ -6,7 +6,7 @@ const path = require("path");
 const { generateWAMessageFromContent } = require("@whiskeysockets/baileys");
 const { toggleAntidelete } = require("../antidelete");
 
-// Default mode set to public for your convenience
+// Default mode
 if (!global.mode) global.mode = "public";
 
 // Owner-only commands list
@@ -22,11 +22,13 @@ const ownerOnlyCommands = [
   "adminkill", "autorecording"
 ];
 
-// Load menu.js
+// Load menu.js safely
 const menuData = {};
 try {
   const menuPath = path.join(__dirname, "..", "media", "menu.js");
-  if (fs.existsSync(menuPath)) Object.assign(menuData, require(menuPath));
+  if (fs.existsSync(menuPath)) {
+    Object.assign(menuData, require(menuPath));
+  }
 } catch (err) {
   console.error("❌ Error loading menu.js:", err);
 }
@@ -35,7 +37,9 @@ try {
 let core;
 try {
   const corePath = path.join(__dirname, "./core.js");
-  if (fs.existsSync(corePath)) core = require(corePath);
+  if (fs.existsSync(corePath)) {
+    core = require(corePath);
+  }
 } catch (err) {
   console.error("❌ Error loading core.js:", err);
 }
@@ -44,74 +48,169 @@ try {
 // 🔹 MAIN COMMAND HANDLER
 // ===============================
 async function handleCommand(conn, msg) {
-  const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || msg.message?.imageMessage?.caption || msg.message?.videoMessage?.caption || "";
+  const text =
+    msg.message?.conversation ||
+    msg.message?.extendedTextMessage?.text ||
+    msg.message?.imageMessage?.caption ||
+    msg.message?.videoMessage?.caption ||
+    "";
 
   if (!text.startsWith(".")) return;
 
   const parts = text.trim().split(/ +/);
-  const command = parts[0].slice(1).toLowerCase();
+  const command = parts[0].slice(1).toLowerCase(); // Handles lowercase, CamelCase, and UPPERCASE
   const args = parts.slice(1);
 
   const chatId = msg.key.remoteJid;
   const isGroup = chatId.endsWith("@g.us");
-  const senderId = msg.key.fromMe ? conn.user.id.split(":")[0] + "@s.whatsapp.net" : msg.key.participant || msg.key.remoteJid;
-  
+  const senderId = msg.key.fromMe
+    ? conn.user.id.split(":")[0] + "@s.whatsapp.net"
+    : msg.key.participant || msg.key.remoteJid;
+
   const senderNum = senderId.replace(/\D/g, "");
-  const ownerNum = "923143007893"; // Your Number
-  const isOwner = senderNum.includes(ownerNum);
+  const botNum = (conn.user.id || "").replace(/\D/g, "");
+  
+  // Set accurate master evaluation checks
+  const isOwner = senderNum.slice(0, 10) === botNum.slice(0, 10) || msg.key.fromMe;
 
   const reply = (text) => conn.sendMessage(chatId, { text }, { quoted: msg });
 
   // 🔸 Mode control
   if (command === "self") {
-    if (!isOwner) return reply("🚫 *Only Shabaan Gill can switch modes*");
+    if (!isOwner) return reply("🚫 *Only Owner Can Switch Modes*");
     global.mode = "self";
-    return reply("🔒 BOT IS NOW IN *SELF MODE* — Only Shabaan Gill can use me!");
+    return reply("🔒 BOT IS NOW IN *SELF MODE* — Only Owner can use me!");
   }
 
   if (command === "public") {
-    if (!isOwner) return reply("🚫 *Only Shabaan Gill can switch modes*");
+    if (!isOwner) return reply("🚫 *Only Owner Can Switch Modes*");
     global.mode = "public";
     return reply("🌍 BOT IS NOW IN *PUBLIC MODE* — Everyone can use me!");
   }
 
   // 🔸 Mode restrictions
-  if (global.mode === "self" && !isOwner && !["menu", "repo", "idcheck"].includes(command)) return;
-  if (global.mode === "public" && ownerOnlyCommands.includes(command) && !isOwner) return reply("💀 *OWNER ONLY COMMAND!* Shabaan Gill only!");
+  if (global.mode === "self" && !isOwner && !["menu", "help", "repo", "idcheck"].includes(command)) {
+    return;
+  }
 
-  return runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner });
+  if (global.mode === "public" && ownerOnlyCommands.includes(command) && !isOwner) {
+    return reply("💀 *OWNER ONLY COMMAND!* Access Denied.");
+  }
+
+  // Forward valid requests
+  return runCommand({
+    conn,
+    msg,
+    args,
+    command,
+    chatId,
+    isGroup,
+    senderNum,
+    reply
+  });
 }
 
 // ===============================
 // 🔹 COMMAND EXECUTOR
 // ===============================
-async function runCommand({ conn, msg, args, command, chatId, isGroup, senderNum, reply, isOwner }) {
+async function runCommand({
+  conn,
+  msg,
+  args,
+  command,
+  chatId,
+  isGroup,
+  senderNum,
+  reply
+}) {
   try {
+    // 🔸 idcheck
     if (command === "idcheck") {
-      return reply(`🤖 *Bot JID:* ${conn.user.id}\n📤 *Sender:* ${senderNum}`);
+      const botId = conn.user.id || "";
+      return reply(
+        `🤖 *Bot ID:* ${botId}\n📤 *Sender JID:* ${
+          msg.key.participant || msg.key.remoteJid
+        }\n🔢 *Sender Clean:* ${senderNum}`
+      );
     }
 
+    // 🔸 ping utility
+    if (command === "ping") {
+      const start = Date.now();
+      return reply(`⚡ *Pong:* ${Date.now() - start}ms`);
+    }
+
+    // 🔸 menu message (with fallback checking)
+    if (command === "menu" || command === "help") {
+      const targetMenu = menuData[command] || menuData["menu"] || 
+        `〔 🤖 *SHABAAN BOT* 〕\n\n📊 *Status:* Online & Active\n⚙️ *Current Mode:* ${global.mode.toUpperCase()}\n\n┣━━━━━━━━━━━━━━━━━━\n┃ 🌸 \`.public\` / \`.self\`\n┃ 🌸 \`.antidelete\`\n┃ 🌸 \`.ping\`\n┃ 🌸 \`.idcheck\`\n┗━━━━━━━━━━━━━━━━━━╯`;
+      
+      const menuMessage = generateWAMessageFromContent(
+        chatId,
+        { extendedTextMessage: { text: targetMenu } },
+        { userJid: chatId }
+      );
+      return await conn.relayMessage(chatId, menuMessage.message, {
+        messageId: menuMessage.key.id
+      });
+    }
+
+    // 🔸 check other dynamic menu triggers
     if (menuData[command]) {
-      const menuMessage = generateWAMessageFromContent(chatId, { extendedTextMessage: { text: menuData[command] } }, { userJid: chatId });
-      return await conn.relayMessage(chatId, menuMessage.message, { messageId: menuMessage.key.id });
+      const menuMessage = generateWAMessageFromContent(
+        chatId,
+        { extendedTextMessage: { text: menuData[command] } },
+        { userJid: chatId }
+      );
+      return await conn.relayMessage(chatId, menuMessage.message, {
+        messageId: menuMessage.key.id
+      });
     }
 
-    if (command === "antidelete") return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
+    // 🔸 antidelete handler
+    if (command === "antidelete") {
+      return toggleAntidelete({ conn, m: msg, args, reply, jid: chatId });
+    }
 
-    if (core && core[command]) return await core[command]({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+    // 🔸 core functions
+    if (core && core[command] && typeof core[command] === "function") {
+      return await core[command]({
+        conn,
+        m: msg,
+        args,
+        command,
+        jid: chatId,
+        isGroup,
+        sender: senderNum,
+        reply
+      });
+    }
 
+    // 🔸 individual command files
     const filePath = path.join(__dirname, "..", `${command}.js`);
     if (fs.existsSync(filePath)) {
       const commandFile = require(filePath);
-      return await (commandFile.run || commandFile)({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+      if (typeof commandFile === "function") {
+        return await commandFile({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+      }
+      if (typeof commandFile.run === "function") {
+        return await commandFile.run({ conn, m: msg, args, command, jid: chatId, isGroup, sender: senderNum, reply });
+      }
     }
 
-    if (command !== "menu") reply("*ᴜɴᴋɴᴏᴡɴ ᴄᴏᴍᴍᴀɴᴅ! ᴛʀʏ `.ᴍᴇɴᴜ` 𓄀*");
+    // 🔸 unknown command fallback
+    return reply("*ᴜɴᴋɴᴏᴡɴ ᴄᴏᴍᴍᴀɴᴅ! ᴛʀʏ `.ᴍᴇɴᴜ` ʙᴇꜰᴏʀᴇ sʜᴏᴡɪɴɢ ᴏꜰꜰ 𓄀*");
+
   } catch (err) {
-    console.error("⚠️ Error:", err);
-    reply("⚠️ Command execution failed.");
+    console.error("⚠️ Error in command execution:", err);
+    return reply("⚠️ Error in command execution!");
   }
 }
 
-module.exports = { handleCommand };
+// ===============================
+// 🔹 Export
+// ===============================
+module.exports = {
+  handleCommand
+};
     
