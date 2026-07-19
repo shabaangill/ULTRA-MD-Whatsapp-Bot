@@ -37,13 +37,14 @@ async function startBot() {
   global.owner = ownerJid;
   global.ownerNumber = ownerRaw;
 
-  // ✅ System Flags
+  // ✅ System Flags Initialization
   global.antilink = {};
   global.antilinkick = {};
   global.antibug = false;
   global.autogreet = {};
   global.autotyping = false;
-  global.autoreact = false;
+  global.autoreact = false;  // Handled universally for incoming chats
+  global.antiedit = false;   // New Anti-Edit switch flag
   global.autostatus = false;
 
   console.log("✅ BOT OWNER JID:", global.owner);
@@ -62,6 +63,30 @@ async function startBot() {
       const shouldReconnect = (lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut);  
       console.log("❌ Disconnected. Reconnecting:", shouldReconnect);  
       if (shouldReconnect) startBot();  
+    }
+  });
+
+  // ✅ NEW: Anti-Edit Message Modification Listener
+  sock.ev.on("messages.update", async (chatUpdate) => {
+    for (const update of chatUpdate) {
+      if (global.antiedit && update.update.message) {
+        try {
+          const chatId = update.key.remoteJid;
+          if (chatId === "status@broadcast") continue;
+
+          const sender = update.key.participant || update.key.remoteJid;
+          const cleanSender = sender.replace(/\D/g, "");
+          const newText = update.update.message.editedMessage?.message?.protocolMessage?.editedMessage?.conversation || 
+                          update.update.message.extendedTextMessage?.text || "";
+
+          if (!newText) continue;
+
+          const logReport = `✏️ *[MESSAGE EDITED DETECTION]*\n\n👤 *User:* @${cleanSender}\n💬 *Updated Content:* ${newText}\n\n> 🛡️ _Secured by Shabaan Bot_`;
+          await sock.sendMessage(chatId, { text: logReport, mentions: [sender] }, { quoted: update });
+        } catch (err) {
+          console.error("❌ AntiEdit Handler Error:", err.message);
+        }
+      }
     }
   });
 
@@ -104,14 +129,14 @@ async function startBot() {
       } catch (err) {}  
     }  
 
-    // ✅ AutoReact
-    if (global.autoreact && jid !== "status@broadcast") {
+    // ✅ FIXED: AutoReact (Triggers on EVERY message received from ANYONE except self logs)
+    if (global.autoreact && jid !== "status@broadcast" && !msg.key.fromMe) {
       try {
         const hearts = ["❤️","☣️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💕","💞","💓","💗","💖","💘","💝","🇵🇰","♥️"];
         const randomHeart = hearts[Math.floor(Math.random() * hearts.length)];
         await sock.sendMessage(jid, { react: { text: randomHeart, key: msg.key } });
       } catch (err) {
-        console.error("❌ AutoReact Error:", err.message);
+        console.error("❌ AutoReact Universal Loop Error:", err.message);
       }
     }  
 
@@ -166,9 +191,9 @@ async function startBot() {
       }
     }
 
-    // ✅ Central Command Handover
+    // ✅ Central Command Handover (Processes globally across all conversations now)
     try {  
-      await handleCommand(sock, msg, {});  
+      await handleCommand(sock, msg);  
     } catch (err) {  
       console.error("❌ Command Router Error:", err.message || err);  
     }
@@ -234,3 +259,4 @@ async function startBot() {
 }
 
 startBot();
+  
