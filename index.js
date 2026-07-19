@@ -37,7 +37,7 @@ async function startBot() {
   global.owner = ownerJid;
   global.ownerNumber = ownerRaw;
 
-  // ✅ System Flags Initialization (Fully Aligned with menu/case.js)
+  // ✅ System Flags Initialization
   global.mode = global.mode || "public"; 
   global.antilink = {};
   global.antilinkick = {};
@@ -98,7 +98,7 @@ async function startBot() {
     const jid = msg.key.remoteJid;
     const text = msg.message?.conversation || msg.message?.extendedTextMessage?.text || "";
 
-    // ✅ AntiDelete Custom Handler Lookup
+    // ✅ AntiDelete Check (Processes BEFORE any early cancellation)
     let fileToggles = {};
     const toggleFile = path.join(__dirname, "antidelete.json");
     if (fs.existsSync(toggleFile)) {
@@ -116,22 +116,40 @@ async function startBot() {
         storeMessage(msg);  
         if (msg.message?.protocolMessage?.type === 0 || msg.message?.protocolMessage?.type === 'REVOKE') {  
           await handleMessageRevocation(sock, msg);  
-          return;  
+          return; // Stop execution on active revocation processing
         }  
       } catch (err) {  
         console.error("❌ AntiDelete Error:", err.message);  
       }  
     }  
 
+    // Skip processing out status updates
+    if (jid === "status@broadcast") {
+      // ✅ AutoStatus View
+      if (global.autostatus) {  
+        try {  
+          await sock.readMessages([{  
+            remoteJid: jid,  
+            id: msg.key.id,  
+            participant: msg.key.participant || msg.participant  
+          }]);  
+          console.log(`👁️ Status Seen: ${msg.key.participant || "Unknown"}`);  
+      } catch (err) {  
+          console.error("❌ AutoStatus View Error:", err.message);  
+        }  
+      }
+      return;  
+    }
+
     // ✅ AutoTyping
-    if (global.autotyping && jid !== "status@broadcast") {  
+    if (global.autotyping) {  
       try {  
         await sock.sendPresenceUpdate('composing', jid);  
       } catch (err) {}  
     }  
 
-    // ✅ AutoReact (Triggers universally based on case.js setting toggle)
-    if (global.autoreact && jid !== "status@broadcast" && !msg.key.fromMe) {
+    // ✅ AutoReact (Works universally for incoming public/private messages)
+    if (global.autoreact && !msg.key.fromMe) {
       try {
         const hearts = ["❤️","☣️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💕","💞","💓","💗","💖","💘","💝","🇵🇰","♥️"];
         const randomHeart = hearts[Math.floor(Math.random() * hearts.length)];
@@ -139,21 +157,6 @@ async function startBot() {
       } catch (err) {
         console.error("❌ AutoReact Universal Loop Error:", err.message);
       }
-    }  
-
-    // ✅ AutoStatus View
-    if (global.autostatus && jid === "status@broadcast") {  
-      try {  
-        await sock.readMessages([{  
-          remoteJid: jid,  
-          id: msg.key.id,  
-          participant: msg.key.participant || msg.participant  
-        }]);  
-        console.log(`👁️ Status Seen: ${msg.key.participant || "Unknown"}`);  
-      } catch (err) {  
-        console.error("❌ AutoStatus View Error:", err.message);  
-      }  
-      return;  
     }  
 
     // ✅ Antilink Group Enforcement
@@ -260,4 +263,4 @@ async function startBot() {
 }
 
 startBot();
-                  
+          
